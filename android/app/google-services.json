@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "75397936636",
+    "project_id": "travelguide-41efe",
+    "storage_bucket": "travelguide-41efe.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:75397936636:android:bfeecafa6e1ba92e3b6e79",
+        "android_client_info": {
+          "package_name": "com.newgenideas.timekeeper"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAjzLk9brXZtr4bCdIPAEYD4_j7rRNoHdA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:75397936636:android:95f68ceb5f66200d3b6e79",
+        "android_client_info": {
+          "package_name": "com.newgenideas.travelguidesl"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAjzLk9brXZtr4bCdIPAEYD4_j7rRNoHdA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
