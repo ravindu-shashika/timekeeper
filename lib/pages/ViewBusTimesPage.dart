@@ -12,12 +12,21 @@ class ViewBusTimesPage extends StatefulWidget {
   State<ViewBusTimesPage> createState() => _ViewBusTimesPageState();
 }
 
-class _ViewBusTimesPageState extends State<ViewBusTimesPage> with SingleTickerProviderStateMixin {
+class _ViewBusTimesPageState extends State<ViewBusTimesPage>
+    with SingleTickerProviderStateMixin {
   late TabController _tabController;
   bool isLoading = true;
   List<dynamic> times = [];
   List<dynamic> returnTimes = [];
-  
+  List<dynamic> allTimes = [];
+  List<dynamic> allReturnTimes = [];
+  List<dynamic> routes = [];
+
+  // Search and Filter
+  TextEditingController searchController = TextEditingController();
+  String? selectedRouteId;
+  String searchQuery = '';
+
   // Pagination variables
   int currentPageTimes = 1;
   int currentPageReturnTimes = 1;
@@ -32,6 +41,128 @@ class _ViewBusTimesPageState extends State<ViewBusTimesPage> with SingleTickerPr
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
     _loadBusTimes();
+    _loadRoutes();
+    searchController.addListener(_onSearchChanged);
+  }
+
+  void _onSearchChanged() {
+    setState(() {
+      searchQuery = searchController.text.toLowerCase();
+      _filterTimes();
+    });
+  }
+
+  void _filterTimes() {
+    // Filter departure times
+    List<dynamic> filteredTimes = allTimes.where((time) {
+      // Check for search query
+      bool matchesSearch = searchQuery.isEmpty ||
+          (time['route']?['route_num']
+                  ?.toString()
+                  .toLowerCase()
+                  .contains(searchQuery) ??
+              false) ||
+          (time['route']?['from_en']
+                  ?.toString()
+                  .toLowerCase()
+                  .contains(searchQuery) ??
+              false) ||
+          (time['route']?['to_en']
+                  ?.toString()
+                  .toLowerCase()
+                  .contains(searchQuery) ??
+              false) ||
+          (time['route']?['from_si']
+                  ?.toString()
+                  .toLowerCase()
+                  .contains(searchQuery) ??
+              false) ||
+          (time['route']?['to_si']
+                  ?.toString()
+                  .toLowerCase()
+                  .contains(searchQuery) ??
+              false) ||
+          (time['bus']?['vehicle_number']
+                  ?.toString()
+                  .toLowerCase()
+                  .contains(searchQuery) ??
+              false);
+
+      // Check for route filter
+      // We check both time['route_id'] and time['route']?['id'] to be safe
+      String? timeRouteId =
+          time['route_id']?.toString() ?? time['route']?['id']?.toString();
+      bool matchesRoute =
+          selectedRouteId == null || timeRouteId == selectedRouteId;
+
+      return matchesSearch && matchesRoute;
+    }).toList();
+
+    // Filter return times
+    List<dynamic> filteredReturnTimes = allReturnTimes.where((time) {
+      // Check for search query
+      bool matchesSearch = searchQuery.isEmpty ||
+          (time['route']?['route_num']
+                  ?.toString()
+                  .toLowerCase()
+                  .contains(searchQuery) ??
+              false) ||
+          (time['route']?['from_en']
+                  ?.toString()
+                  .toLowerCase()
+                  .contains(searchQuery) ??
+              false) ||
+          (time['route']?['to_en']
+                  ?.toString()
+                  .toLowerCase()
+                  .contains(searchQuery) ??
+              false) ||
+          (time['route']?['from_si']
+                  ?.toString()
+                  .toLowerCase()
+                  .contains(searchQuery) ??
+              false) ||
+          (time['route']?['to_si']
+                  ?.toString()
+                  .toLowerCase()
+                  .contains(searchQuery) ??
+              false) ||
+          (time['bus']?['vehicle_number']
+                  ?.toString()
+                  .toLowerCase()
+                  .contains(searchQuery) ??
+              false);
+
+      // Check for route filter
+      String? timeRouteId =
+          time['route_id']?.toString() ?? time['route']?['id']?.toString();
+      bool matchesRoute =
+          selectedRouteId == null || timeRouteId == selectedRouteId;
+
+      return matchesSearch && matchesRoute;
+    }).toList();
+
+    setState(() {
+      times = filteredTimes;
+      returnTimes = filteredReturnTimes;
+    });
+  }
+
+  Future<void> _loadRoutes() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final userId = prefs.get('userId');
+      final response = await http.get(
+        Uri.parse('$importurl/get-routs-timekeeper/$userId'),
+      );
+      if (response.statusCode == 200) {
+        setState(() {
+          routes = json.decode(response.body);
+        });
+      }
+    } catch (error) {
+      print('Error loading routes: $error');
+    }
   }
 
   Future<void> _loadBusTimes({bool isRefresh = false}) async {
@@ -51,17 +182,22 @@ class _ViewBusTimesPageState extends State<ViewBusTimesPage> with SingleTickerPr
       final prefs = await SharedPreferences.getInstance();
       final userId = prefs.get('userId');
       final response = await http.get(
-        Uri.parse('$importurl/get-bustimes-timekeeper/$userId?page=1&limit=$itemsPerPage'),
+        Uri.parse(
+            '$importurl/get-bustimes-timekeeper/$userId?page=1&limit=$itemsPerPage'),
       );
-      
+
       if (response.statusCode == 200) {
         final Map<String, dynamic> data = json.decode(response.body);
         setState(() {
-          times = data['times'] ?? [];
-          returnTimes = data['return_times'] ?? [];
+          allTimes = data['times'] ?? [];
+          allReturnTimes = data['return_times'] ?? [];
+          times = allTimes;
+          returnTimes = allReturnTimes;
           hasMoreTimes = (data['times']?.length ?? 0) >= itemsPerPage;
-          hasMoreReturnTimes = (data['return_times']?.length ?? 0) >= itemsPerPage;
+          hasMoreReturnTimes =
+              (data['return_times']?.length ?? 0) >= itemsPerPage;
           isLoading = false;
+          _filterTimes();
         });
       } else {
         setState(() {
@@ -91,28 +227,32 @@ class _ViewBusTimesPageState extends State<ViewBusTimesPage> with SingleTickerPr
     try {
       final prefs = await SharedPreferences.getInstance();
       final userId = prefs.get('userId');
-      final page = isReturnTab ? currentPageReturnTimes + 1 : currentPageTimes + 1;
-      
+      final page =
+          isReturnTab ? currentPageReturnTimes + 1 : currentPageTimes + 1;
+
       final response = await http.get(
-        Uri.parse('$importurl/get-bustimes-timekeeper/$userId?page=$page&limit=$itemsPerPage&type=${isReturnTab ? 'return' : 'departure'}'),
+        Uri.parse(
+            '$importurl/get-bustimes-timekeeper/$userId?page=$page&limit=$itemsPerPage&type=${isReturnTab ? 'return' : 'departure'}'),
       );
-      
+
       if (response.statusCode == 200) {
         final Map<String, dynamic> data = json.decode(response.body);
-        final newItems = isReturnTab ? (data['return_times'] ?? []) : (data['times'] ?? []);
-        
+        final newItems =
+            isReturnTab ? (data['return_times'] ?? []) : (data['times'] ?? []);
+
         setState(() {
           if (isReturnTab) {
-            returnTimes.addAll(newItems);
+            allReturnTimes.addAll(newItems);
             currentPageReturnTimes = page;
             hasMoreReturnTimes = newItems.length >= itemsPerPage;
             isLoadingMoreReturnTimes = false;
           } else {
-            times.addAll(newItems);
+            allTimes.addAll(newItems);
             currentPageTimes = page;
             hasMoreTimes = newItems.length >= itemsPerPage;
             isLoadingMoreTimes = false;
           }
+          _filterTimes();
         });
       } else {
         setState(() {
@@ -171,7 +311,9 @@ class _ViewBusTimesPageState extends State<ViewBusTimesPage> with SingleTickerPr
               ),
             ),
             Text(
-              isEnglish ? 'View and manage bus times' : 'බස් වේලාවන් බලන්න සහ කළමනාකරණය කරන්න',
+              isEnglish
+                  ? 'View and manage bus times'
+                  : 'බස් වේලාවන් බලන්න සහ කළමනාකරණය කරන්න',
               style: const TextStyle(
                 color: Color(0xFF64748B),
                 fontSize: 12,
@@ -191,10 +333,252 @@ class _ViewBusTimesPageState extends State<ViewBusTimesPage> with SingleTickerPr
       ),
       body: Column(
         children: [
-        
+          // Search and Filter Section
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.05),
+                  blurRadius: 10,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: Column(
+              children: [
+                // Search Bar
+                Container(
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF8FAFC),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: const Color(0xFFE2E8F0),
+                    ),
+                  ),
+                  child: TextField(
+                    controller: searchController,
+                    style: const TextStyle(fontSize: 14),
+                    decoration: InputDecoration(
+                      hintText: isEnglish
+                          ? 'Search by route number, location, vehicle...'
+                          : 'මාර්ග අංකය, ස්ථානය, වාහනය අනුව සොයන්න...',
+                      hintStyle: const TextStyle(
+                        color: Color(0xFF94A3B8),
+                        fontSize: 13,
+                      ),
+                      prefixIcon: const Icon(
+                        Icons.search_rounded,
+                        color: Color(0xFF64748B),
+                        size: 20,
+                      ),
+                      suffixIcon: searchQuery.isNotEmpty
+                          ? IconButton(
+                              icon: const Icon(
+                                Icons.clear_rounded,
+                                color: Color(0xFF64748B),
+                                size: 20,
+                              ),
+                              onPressed: () {
+                                searchController.clear();
+                              },
+                            )
+                          : null,
+                      border: InputBorder.none,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 12,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+
+                // Filter by Route
+                Container(
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF8FAFC),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: const Color(0xFFE2E8F0),
+                    ),
+                  ),
+                  child: DropdownButtonHideUnderline(
+                    child: DropdownButton<String>(
+                      value: selectedRouteId,
+                      isExpanded: true,
+                      hint: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.filter_list_rounded,
+                              color: Color(0xFF64748B),
+                              size: 20,
+                            ),
+                            const SizedBox(width: 12),
+                            Text(
+                              isEnglish
+                                  ? 'Filter by Route'
+                                  : 'මාර්ගය අනුව පෙරීම',
+                              style: const TextStyle(
+                                color: Color(0xFF94A3B8),
+                                fontSize: 13,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      icon: const Padding(
+                        padding: EdgeInsets.only(right: 16),
+                        child: Icon(
+                          Icons.arrow_drop_down_rounded,
+                          color: Color(0xFF64748B),
+                        ),
+                      ),
+                      items: [
+                        DropdownMenuItem<String>(
+                          value: null,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.all_inclusive_rounded,
+                                  size: 18,
+                                  color: Color(0xFF1A365D),
+                                ),
+                                const SizedBox(width: 12),
+                                Text(
+                                  isEnglish ? 'All Routes' : 'සියලුම මාර්ග',
+                                  style: const TextStyle(fontSize: 14),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        ...routes.map((route) {
+                          return DropdownMenuItem<String>(
+                            value: route['id'].toString(),
+                            child: Padding(
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 16),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 4,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFF1A365D)
+                                          .withOpacity(0.1),
+                                      borderRadius: BorderRadius.circular(6),
+                                    ),
+                                    child: Text(
+                                      route['route_num']?.toString() ?? '',
+                                      style: const TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w700,
+                                        color: Color(0xFF1A365D),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Text(
+                                      '${isEnglish ? route['from_en'] : route['from_si']} → ${isEnglish ? route['to_en'] : route['to_si']}',
+                                      style: const TextStyle(fontSize: 13),
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        }).toList(),
+                      ],
+                      onChanged: (value) {
+                        setState(() {
+                          selectedRouteId = value;
+                          _filterTimes();
+                        });
+                      },
+                    ),
+                  ),
+                ),
+
+                // Results count
+                if (searchQuery.isNotEmpty || selectedRouteId != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF1A365D).withOpacity(0.1),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.check_circle_rounded,
+                                size: 14,
+                                color: Color(0xFF1A365D),
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                '${times.length + returnTimes.length} ${isEnglish ? 'results found' : 'ප්‍රතිඵල හමු විය'}',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: Color(0xFF1A365D),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const Spacer(),
+                        if (searchQuery.isNotEmpty || selectedRouteId != null)
+                          TextButton.icon(
+                            onPressed: () {
+                              setState(() {
+                                searchController.clear();
+                                selectedRouteId = null;
+                                _filterTimes();
+                              });
+                            },
+                            icon: const Icon(
+                              Icons.clear_all_rounded,
+                              size: 16,
+                            ),
+                            label: Text(
+                                isEnglish ? 'Clear All' : 'සියල්ල හිස් කරන්න'),
+                            style: TextButton.styleFrom(
+                              foregroundColor: const Color(0xFFEF4444),
+                              textStyle: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+
+          // Times Table
           Expanded(
             child: Container(
-              margin: const EdgeInsets.symmetric(horizontal: 10),
+              margin: const EdgeInsets.all(10),
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(16),
@@ -233,7 +617,9 @@ class _ViewBusTimesPageState extends State<ViewBusTimesPage> with SingleTickerPr
                       tabs: [
                         Tab(
                           icon: const Icon(Icons.departure_board, size: 20),
-                          text: isEnglish ? 'Departure Times' : 'පිටත්වීමේ වේලාවන්',
+                          text: isEnglish
+                              ? 'Departure Times'
+                              : 'පිටත්වීමේ වේලාවන්',
                         ),
                         Tab(
                           icon: const Icon(Icons.keyboard_return, size: 20),
@@ -302,7 +688,8 @@ class _ViewBusTimesPageState extends State<ViewBusTimesPage> with SingleTickerPr
     );
   }
 
-  Widget _buildTimesTable(List<dynamic> timesList, bool isEnglish, bool isReturn) {
+  Widget _buildTimesTable(
+      List<dynamic> timesList, bool isEnglish, bool isReturn) {
     if (timesList.isEmpty) {
       return _buildEmptyState(isEnglish, isReturn);
     }
@@ -343,7 +730,6 @@ class _ViewBusTimesPageState extends State<ViewBusTimesPage> with SingleTickerPr
                   flex: 2,
                   icon: Icons.departure_board,
                 ),
-
                 _buildTableHeaderCell(
                   isEnglish ? 'Actions' : 'ක්‍රියා',
                   flex: 1,
@@ -357,16 +743,20 @@ class _ViewBusTimesPageState extends State<ViewBusTimesPage> with SingleTickerPr
           Expanded(
             child: NotificationListener<ScrollNotification>(
               onNotification: (ScrollNotification scrollInfo) {
-                if (scrollInfo.metrics.pixels == scrollInfo.metrics.maxScrollExtent) {
+                if (scrollInfo.metrics.pixels ==
+                    scrollInfo.metrics.maxScrollExtent) {
                   _loadMoreData(isReturn);
                 }
                 return false;
               },
               child: ListView.separated(
                 padding: const EdgeInsets.all(0),
-                itemCount: timesList.length + (isReturn ? 
-                  (hasMoreReturnTimes || isLoadingMoreReturnTimes ? 1 : 0) : 
-                  (hasMoreTimes || isLoadingMoreTimes ? 1 : 0)),
+                itemCount: timesList.length +
+                    (isReturn
+                        ? (hasMoreReturnTimes || isLoadingMoreReturnTimes
+                            ? 1
+                            : 0)
+                        : (hasMoreTimes || isLoadingMoreTimes ? 1 : 0)),
                 separatorBuilder: (_, index) {
                   if (index >= timesList.length) return const SizedBox.shrink();
                   return Container(
@@ -391,7 +781,8 @@ class _ViewBusTimesPageState extends State<ViewBusTimesPage> with SingleTickerPr
   }
 
   Widget _buildLoadMoreIndicator(bool isEnglish, bool isReturn) {
-    final isLoadingMore = isReturn ? isLoadingMoreReturnTimes : isLoadingMoreTimes;
+    final isLoadingMore =
+        isReturn ? isLoadingMoreReturnTimes : isLoadingMoreTimes;
     final hasMore = isReturn ? hasMoreReturnTimes : hasMoreTimes;
 
     return Container(
@@ -406,7 +797,8 @@ class _ViewBusTimesPageState extends State<ViewBusTimesPage> with SingleTickerPr
                     height: 20,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF1A365D)),
+                      valueColor:
+                          AlwaysStoppedAnimation<Color>(Color(0xFF1A365D)),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -425,7 +817,8 @@ class _ViewBusTimesPageState extends State<ViewBusTimesPage> with SingleTickerPr
                     onTap: () => _loadMoreData(isReturn),
                     borderRadius: BorderRadius.circular(8),
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 20, vertical: 10),
                       decoration: BoxDecoration(
                         color: const Color(0xFF1A365D).withOpacity(0.1),
                         borderRadius: BorderRadius.circular(8),
@@ -457,7 +850,9 @@ class _ViewBusTimesPageState extends State<ViewBusTimesPage> with SingleTickerPr
                 : Container(
                     padding: const EdgeInsets.all(16),
                     child: Text(
-                      isEnglish ? 'No more schedules to load' : 'තවත් කාලසටහන් නැත',
+                      isEnglish
+                          ? 'No more schedules to load'
+                          : 'තවත් කාලසටහන් නැත',
                       style: const TextStyle(
                         color: Color(0xFF64748B),
                         fontSize: 14,
@@ -503,10 +898,13 @@ class _ViewBusTimesPageState extends State<ViewBusTimesPage> with SingleTickerPr
     );
   }
 
-  Widget _buildTableRow(dynamic time, bool isEnglish, bool isReturn, int index) {
+  Widget _buildTableRow(
+      dynamic time, bool isEnglish, bool isReturn, int index) {
     return Container(
       decoration: BoxDecoration(
-        color: index % 2 == 0 ? Colors.transparent : const Color(0xFF1A365D).withOpacity(0.01),
+        color: index % 2 == 0
+            ? Colors.transparent
+            : const Color(0xFF1A365D).withOpacity(0.01),
       ),
       child: Material(
         color: Colors.transparent,
@@ -519,14 +917,13 @@ class _ViewBusTimesPageState extends State<ViewBusTimesPage> with SingleTickerPr
                 flex: 3,
                 child: Row(
                   children: [
-                   
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            isEnglish 
-                                ? isReturn 
+                            isEnglish
+                                ? isReturn
                                     ? '${time['route']['to_en']} → ${time['route']['from_en']}'
                                     : '${time['route']['from_en']} → ${time['route']['to_en']}'
                                 : isReturn
@@ -560,7 +957,8 @@ class _ViewBusTimesPageState extends State<ViewBusTimesPage> with SingleTickerPr
               Expanded(
                 flex: 1,
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
                     color: const Color(0xFF10B981).withOpacity(0.1),
                     borderRadius: BorderRadius.circular(8),
@@ -572,7 +970,6 @@ class _ViewBusTimesPageState extends State<ViewBusTimesPage> with SingleTickerPr
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                     
                       const SizedBox(width: 4),
                       Expanded(
                         child: Text(
@@ -592,7 +989,7 @@ class _ViewBusTimesPageState extends State<ViewBusTimesPage> with SingleTickerPr
                 ),
               ),
 
-             const SizedBox(width: 10),
+              const SizedBox(width: 10),
               Expanded(
                 flex: 1,
                 child: InkWell(
@@ -641,9 +1038,9 @@ class _ViewBusTimesPageState extends State<ViewBusTimesPage> with SingleTickerPr
             ),
             const SizedBox(height: 20),
             Text(
-              isEnglish 
-                ? (isReturn ? 'No Return Times' : 'No Departure Times')
-                : (isReturn ? 'ආපසු වේලාවන් නැත' : 'පිටත්වීමේ වේලාවන් නැත'),
+              isEnglish
+                  ? (isReturn ? 'No Return Times' : 'No Departure Times')
+                  : (isReturn ? 'ආපසු වේලාවන් නැත' : 'පිටත්වීමේ වේලාවන් නැත'),
               style: const TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
@@ -652,9 +1049,9 @@ class _ViewBusTimesPageState extends State<ViewBusTimesPage> with SingleTickerPr
             ),
             const SizedBox(height: 8),
             Text(
-              isEnglish 
-                ? 'No time schedules have been added yet.'
-                : 'තවම කාලසටහන් එකතු කර නැත.',
+              isEnglish
+                  ? 'No time schedules have been added yet.'
+                  : 'තවම කාලසටහන් එකතු කර නැත.',
               textAlign: TextAlign.center,
               style: const TextStyle(
                 fontSize: 14,
@@ -685,6 +1082,7 @@ class _ViewBusTimesPageState extends State<ViewBusTimesPage> with SingleTickerPr
 
   @override
   void dispose() {
+    searchController.dispose();
     _tabController.dispose();
     super.dispose();
   }

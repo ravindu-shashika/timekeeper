@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -8,14 +7,12 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
-import 'package:package_info_plus/package_info_plus.dart';
-import 'package:http/http.dart' as http;
-import 'package:url_launcher/url_launcher.dart';
 import 'package:logger/logger.dart';
 // Local project imports
 import 'localization/app_localizations_delegate.dart';
 import 'notifiers/language_notifier.dart';
 import 'pages/HomePage.dart';
+import 'providers/user_provider.dart';
 import 'no_internet.dart';
 import 'LoginPage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -48,8 +45,11 @@ Future<void> main() async {
   FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
 
   runApp(
-    ChangeNotifierProvider(
-      create: (_) => LanguageNotifier(),
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => LanguageNotifier()),
+        ChangeNotifierProvider(create: (_) => UserProvider()),
+      ],
       child: const MainApp(),
     ),
   );
@@ -79,9 +79,19 @@ class _MainAppState extends State<MainApp> {
 
   Future<void> _initializeApp() async {
     final prefs = await SharedPreferences.getInstance();
-    setState(() {
-      _loggedIn = prefs.getBool('loggedIn') ?? false;
-    });
+    final loggedIn = prefs.getBool('loggedIn') ?? false;
+  // userId may have been stored as int earlier; normalize to String
+  final dynamic rawUserId = prefs.get('userId');
+  final storedUserId = rawUserId == null ? null : rawUserId.toString();
+  // Initialize provider only after first frame to ensure context available
+  if (mounted && storedUserId != null && storedUserId.isNotEmpty) {
+      // Use addPostFrameCallback to avoid context issues during initState
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final userProvider = Provider.of<UserProvider>(context, listen: false);
+        userProvider.setUserId(storedUserId);
+      });
+    }
+    setState(() { _loggedIn = loggedIn; });
     await initConnectivity();
   }
 
@@ -159,68 +169,6 @@ class _MainAppState extends State<MainApp> {
 
   void _retryConnection() => initConnectivity();
 
-  Future<String?> fetchLatestVersionFromServer() async {
-    try {
-      // You can update this URL to your own version endpoint
-      final response = await http.get(
-        Uri.parse('https://traveller.newgenideas.com/api/get-app-version'),
-      );
-      if (response.statusCode == 200) {
-        return json.decode(response.body);
-      }
-    } catch (e) {
-      print('Error fetching version: $e');
-    }
-    return null;
-  }
-
-  Future<void> _checkAppVersion(BuildContext context) async {
-    final info = await PackageInfo.fromPlatform();
-    final currentVersion = info.version.split('+').first;
-    final latestVersion = await fetchLatestVersionFromServer();
-    Logger().i('Old: $currentVersion, Latest: $latestVersion');
-    if (latestVersion != null && isOutdated(currentVersion, latestVersion)) {
-      _showUpdateDialog(context);
-    }
-  }
-
-  bool isOutdated(String current, String latest) {
-    List<int> cur = _normalizeVersion(current);
-    List<int> lat = _normalizeVersion(latest);
-    for (int i = 0; i < 3; i++) {
-      if (cur[i] < lat[i]) return true;
-      if (cur[i] > lat[i]) return false;
-    }
-    return false;
-  }
-
-  List<int> _normalizeVersion(String version) {
-    final nums = version.split('.').map((e) => int.tryParse(e) ?? 0).toList();
-    while (nums.length < 3) nums.add(0);
-    return nums.sublist(0, 3);
-  }
-
-  void _showUpdateDialog(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (_) => AlertDialog(
-        title: const Text('Update Available'),
-        content: const Text('Please update the app to the latest version.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Later'),
-          ),
-          TextButton(
-            onPressed: () => launchUrl(Uri.parse(
-                "https://play.google.com/store/apps/details?id=com.newgenideas.timekeeper")),
-            child: const Text('Update'),
-          ),
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final languageNotifier = Provider.of<LanguageNotifier>(context);
@@ -256,9 +204,6 @@ class _MainAppState extends State<MainApp> {
       locale: languageNotifier.locale,
       home: Builder(
         builder: (context) {
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            _checkAppVersion(context);
-          });
           if (_isCheckingConnection) {
             return const Scaffold(
               body: Center(child: CircularProgressIndicator()),

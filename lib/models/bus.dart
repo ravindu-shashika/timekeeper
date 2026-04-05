@@ -11,8 +11,10 @@ class Bus {
   final String transportNameSinhala;
   final String mobile;
   final int status;
-  final int seats;
   final List<BusTime> times;
+  // Optional seat/book fields
+  final int seatTypeId; // 1,2,3// often duplicates seats
+  final int hasBookingFacility; // 0/1
 
   Bus(
       {required this.id,
@@ -25,7 +27,8 @@ class Bus {
       required this.transportNameSinhala,
       required this.mobile,
       required this.status,
-      this.seats = 0,
+      required this.seatTypeId,
+      required this.hasBookingFacility,
       required this.times});
 
    factory Bus.fromJson(Map<String, dynamic> json) {
@@ -43,7 +46,8 @@ class Bus {
       vehicleNumber: json['vehicle_number'] ?? '',
       mobile: json['mobile'] ?? '',
       status: json['status'] ?? 0,
-      seats: json['seats'] ?? 0,
+      seatTypeId: json['seat_type_id'],
+      hasBookingFacility: json['has_booking_facility'],
       times: times,
     );
   }
@@ -62,7 +66,8 @@ class Bus {
       'transport_name_si': transportNameSinhala,
       'mobile': mobile,
       'status': status,
-      'seats': seats,
+      'seat_type_id': seatTypeId,
+      'has_booking_facility': hasBookingFacility,
     };
   }
 
@@ -83,7 +88,8 @@ class Bus {
       transportNameSinhala: map['transport_name_si'] ?? '',
       mobile: map['mobile'] ?? '',
       status: map['status'] ?? '',
-      seats: map['seats'] ?? 0,
+      seatTypeId: map['seat_type_id'],
+      hasBookingFacility: map['has_booking_facility'],
       times: busTimesList,
     );
   }

@@ -64,12 +64,25 @@ class _LoginPageState extends State<LoginPage> {
         final user = data['user'];
         
         // Store user data
-        await prefs.setString('userName', user['user_name']);
-        await prefs.setInt('userId', user['id']);
+  await prefs.setString('userName', user['user_name'].toString());
+  // Normalize user id to String for consistent reads
+  await prefs.setString('userId', user['id'].toString());
         
         // Parse routes from the login response
-        List<dynamic> routeList = jsonDecode(user['route_id']);
-        List<String> routeStr = routeList.map((e) => e.toString()).toList();
+        List<String> routeStr = [];
+        try {
+          final dynamic routeRaw = user['route_id'];
+          if (routeRaw is String) {
+            final parsed = jsonDecode(routeRaw);
+            if (parsed is List) {
+              routeStr = parsed.map((e) => e.toString()).toList();
+            }
+          } else if (routeRaw is List) {
+            routeStr = routeRaw.map((e) => e.toString()).toList();
+          }
+        } catch (_) {
+          // ignore malformed route list
+        }
         
         // Save routes in SharedPreferences
         await prefs.setStringList('selectedRoutes', routeStr);

@@ -2,9 +2,6 @@ import 'package:TimeKeeperLK/constants.dart';
 import 'package:awesome_dialog/awesome_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_iconly/flutter_iconly.dart';
-import 'package:TimeKeeperLK/models/bus.dart';
-import 'package:TimeKeeperLK/models/bustime.dart';
 import 'package:http/http.dart' as http;
 import 'package:logger/logger.dart';
 import 'dart:convert';
@@ -24,7 +21,6 @@ class _AddBusPageState extends State<AddBusPage> {
   final TextEditingController _busNumberController = TextEditingController();
   final TextEditingController _contactController = TextEditingController();
   final TextEditingController _whatsappController = TextEditingController();
-  final TextEditingController _seatsController = TextEditingController();
 
 
   List<dynamic> routes = [];
@@ -45,25 +41,20 @@ class _AddBusPageState extends State<AddBusPage> {
   // Add this for seat structures
   final List<Map<String, dynamic>> seatStructures = [
     {"id": 1, "label": "3×2 - 54 seats", "seatCount": 54},
-    {"id": 2, "label": "3×2 - 59 seats", "seatCount": 59},
-    // Add more as needed
+    {"id": 2, "label": "2×2 - 51 seats", "seatCount": 51},
+    {"id": 3, "label": "2* - 49 seats", "seatCount": 49},
   ];
   int? selectedSeatStructureId;
+  bool _seatBookingEnabled = false;
 
-  // Get seatCount based on selected structure or manual input
-  int? get seatCount {
-    // First check if there's manual input
-    if (_seatsController.text.isNotEmpty) {
-      return int.tryParse(_seatsController.text);
-    }
-
-    // Otherwise use seat structure selection
-    if (selectedSeatStructureId == null) return null;
+  // Get seatCount based on selected structure
+  int get seatCountFromStructure {
+    if (selectedSeatStructureId == null) return 0;
     final structure = seatStructures.firstWhere(
-          (s) => s['id'] == selectedSeatStructureId,
-      orElse: () => {},
+      (s) => s['id'] == selectedSeatStructureId,
+      orElse: () => {'seatCount': 0},
     );
-    return structure['seatCount'];
+    return (structure['seatCount'] ?? 0) as int;
   }
 
   @override
@@ -97,6 +88,8 @@ class _AddBusPageState extends State<AddBusPage> {
     try {
       SharedPreferences prefs = await SharedPreferences.getInstance();
 
+      final int seatCount = seatCountFromStructure;
+
       final bodyData = {
         'route_num': selectedRoute!['route_num'],
         'route_id': selectedRoute!['id'],
@@ -109,9 +102,9 @@ class _AddBusPageState extends State<AddBusPage> {
         'vehicle_number': _busNumberController.text,
         'mobile': _contactController.text,
         'time_keeper_id': prefs.get('userId'),
-        'seat_structure_id': selectedSeatStructureId,
-        'seat_count': _seatsController.text.isNotEmpty ?
-        int.parse(_seatsController.text) : (seatCount ?? 0),
+        'seat_type_id': selectedSeatStructureId,
+        'seat_count': seatCount,
+        'has_booking_facility': _seatBookingEnabled ? 1 : 0,
       };
 
       Logger().i('Sending bus data: $bodyData');
@@ -135,8 +128,8 @@ class _AddBusPageState extends State<AddBusPage> {
           animType: AnimType.rightSlide,
           title: isEnglish ? 'Success' : 'සාර්ථකයි',
           desc: isEnglish
-              ? 'Bus added successfully with ${_seatsController.text} seats'
-              : 'ආසන ${_seatsController.text}ක් සහිත බස් රථය සාර්ථකව එකතු කරන ලදී',
+              ? 'Bus added successfully'
+              : 'බස් රථය සාර්ථකව එකතු කරන ලදී',
           autoHide: const Duration(seconds: 2),
           autoDismiss: true,
           btnOkColor: Colors.green,
@@ -169,11 +162,11 @@ class _AddBusPageState extends State<AddBusPage> {
       selectedRoute = null;
       selectedTransportType = null;
       selectedSeatStructureId = null; // <-- clear seat structure selection
+      _seatBookingEnabled = false; // reset seat booking toggle
       _busNameController.clear();
       _busNumberController.clear();
       _contactController.clear();
       _whatsappController.clear();
-      _seatsController.clear();
     });
   }
 
@@ -572,15 +565,6 @@ class _AddBusPageState extends State<AddBusPage> {
                       onChanged: (value) {
                         setState(() {
                           selectedSeatStructureId = value;
-                          if (value != null) {
-                            // Find the seat count for this structure
-                            final structure = seatStructures.firstWhere(
-                                  (s) => s['id'] == value,
-                              orElse: () => {'seatCount': 0},
-                            );
-                            // Update the seat count text field
-                            _seatsController.text = structure['seatCount'].toString();
-                          }
                         });
                       },
                       decoration: InputDecoration(
@@ -594,44 +578,55 @@ class _AddBusPageState extends State<AddBusPage> {
                   ],
                 ),
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 12),
 
-              // Direct Seat Count Input
-              _buildEnhancedTextField(
-                controller: _seatsController,
-                label: isEnglish ? 'Number of Seats' : 'ආසන ගණන',
-                hint: isEnglish ? 'Enter total number of seats' : 'මුළු ආසන ගණන ඇතුලත් කරන්න',
-                icon: Icons.airline_seat_recline_normal,
-                keyboardType: TextInputType.number,
-                inputFormatters: [
-                  FilteringTextInputFormatter.digitsOnly,
-                ],
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return isEnglish ? 'Please enter number of seats' : 'ආසන ගණන ඇතුලත් කරන්න';
-                  }
-                  final seatCount = int.tryParse(value);
-                  if (seatCount == null || seatCount <= 0) {
-                    return isEnglish ? 'Please enter a valid number' : 'වලංගු අගයක් ඇතුලත් කරන්න';
-                  }
-                  return null;
-                },
-              ),
+                          // Enable Seat Booking switch
+                          Container(
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: const Color(0xFFE2E8F0), width: 1.5),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withOpacity(0.03),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                            child: SwitchListTile(
+                              value: _seatBookingEnabled,
+                              onChanged: (val) => setState(() => _seatBookingEnabled = val),
+                              activeColor: const Color(0xFF1A365D),
+                              title: Text(
+                                isEnglish ? 'Enable seat booking' : 'ආසන වෙන් කිරීම මෙහෙයුම සක්‍රීය කරන්න',
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                  color: Color(0xFF1A365D),
+                                ),
+                              ),
+                              subtitle: Text(
+                                isEnglish
+                                    ? 'Allow reservations per seat for this bus'
+                                    : 'මෙම බස් රිය සඳහා ආසන වෙන් කිරීම් ඉඩ දෙන්න',
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  color: Color(0xFF64748B),
+                                ),
+                              ),
+                              secondary: Container(
+                                padding: const EdgeInsets.all(8),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF1A365D).withOpacity(0.1),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: const Icon(Icons.event_seat, color: Color(0xFF1A365D)),
+                              ),
+                              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                            ),
+                          ),
 
-              // Help text
-              Padding(
-                padding: const EdgeInsets.only(left: 12.0, top: 6.0),
-                child: Text(
-                  isEnglish
-                      ? 'Enter the total number of seats available for passenger reservation'
-                      : 'මගී වෙන් කිරීම සඳහා ලබා ගත හැකි මුළු ආසන ගණන ඇතුලත් කරන්න',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontStyle: FontStyle.italic,
-                    color: Color(0xFF64748B),
-                  ),
-                ),
-              ),
               const SizedBox(height: 32),
 
               // Action Buttons
@@ -686,7 +681,6 @@ class _AddBusPageState extends State<AddBusPage> {
     _busNumberController.dispose();
     _contactController.dispose();
     _whatsappController.dispose();
-    _seatsController.dispose();
     selectedRoute = null;
     selectedTransportType = null;
     super.dispose();

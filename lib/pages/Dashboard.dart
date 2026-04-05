@@ -2,6 +2,7 @@
 // import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:TimeKeeperLK/LoginPage.dart';
 import 'package:TimeKeeperLK/pages/AddBusPage.dart';
+import 'package:TimeKeeperLK/pages/AddCancelTripPage.dart';
 import 'package:TimeKeeperLK/pages/ProfilePage.dart';
 import 'package:TimeKeeperLK/pages/ViewBusesPage.dart';
 import 'package:flutter/material.dart';
@@ -82,6 +83,7 @@ class _ServicesPageState extends State<ServicesPage> with TickerProviderStateMix
       case 3: return "View Bus Times";
       case 4: return "Profile";
       case 5: return "Seat Reservation";
+      case 6: return "Cancel Turn";
       default: return "Service";
     }
   }
@@ -94,6 +96,7 @@ class _ServicesPageState extends State<ServicesPage> with TickerProviderStateMix
       case 3: return "බස් වේලාවන් බලන්න";
       case 4: return "ගිණුම් තොරතුරු";
       case 5: return "ආසන වෙන්කිරීම";
+      case 6: return "ටර්න් අවලංගු කරන්න";
       default: return "සේවාව";
     }
   }
@@ -107,6 +110,7 @@ class _ServicesPageState extends State<ServicesPage> with TickerProviderStateMix
         case 3: return "View schedules";
         case 4: return "Account settings";
         case 5: return "Reserve seats in advance";
+        case 6: return "Mark/cancel bus turns";
         default: return "Service description";
       }
     } else {
@@ -117,6 +121,7 @@ class _ServicesPageState extends State<ServicesPage> with TickerProviderStateMix
         case 3: return "කාලසටහන් බලන්න";
         case 4: return "ගිණුම් සැකසීම්";
         case 5: return "කල්තියා ආසන වෙන්කරන්න";
+        case 6: return "ටර්න් අවලංගු කිරීම/ලකුණු කිරීම";
         default: return "සේවා විස්තරය";
       }
     }
@@ -130,6 +135,7 @@ class _ServicesPageState extends State<ServicesPage> with TickerProviderStateMix
       case 3: return Icons.access_time;
       case 4: return Icons.person;
       case 5: return Icons.event_seat;
+      case 6: return Icons.cancel;
       default: return Icons.miscellaneous_services;
     }
   }
@@ -298,35 +304,7 @@ class _ServicesPageState extends State<ServicesPage> with TickerProviderStateMix
                           size: 28,
                         ),
                       ),
-                      const SizedBox(width: 20),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              isEnglish ? "Services Dashboard" : "සේවා පුවරුව",
-                              style: TextStyle(
-                                color: const Color(0xFF1A365D),
-                                fontWeight: FontWeight.w800,
-                                fontSize: MediaQuery.of(context).size.width > 360 ? 26 : 22,
-                                letterSpacing: -0.5,
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              isEnglish
-                                  ? "Manage your bus operations efficiently"
-                                  : "ඔබේ බස් මෙහෙයුම් කාර්යක්ෂමව කළමනාකරණය කරන්න",
-                              style: const TextStyle(
-                                color: Color(0xFF64748B),
-                                fontSize: 15,
-                                fontWeight: FontWeight.w500,
-                                height: 1.4,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+                      
                     ],
                   ),
                 ),
@@ -344,12 +322,12 @@ class _ServicesPageState extends State<ServicesPage> with TickerProviderStateMix
               mainAxisSpacing: 16,
               childAspectRatio: MediaQuery.of(context).size.width > 360 ? 0.95 : 0.85,
             ),
-            itemCount: 6,
+            itemCount: 7,
             itemBuilder: (context, index) {
               return AnimatedBuilder(
-                animation: _cardAnimations[index],
+                animation: _cardAnimations[index % 6],
                 builder: (context, child) {
-                  final animationValue = _cardAnimations[index].value.clamp(0.0, 1.0); // Fix opacity clamping
+                  final animationValue = _cardAnimations[index % 6].value.clamp(0.0, 1.0); // Fix opacity clamping
                   return Transform.scale(
                     scale: animationValue,
                     child: Transform.translate(
@@ -523,6 +501,12 @@ class _ServicesPageState extends State<ServicesPage> with TickerProviderStateMix
         Navigator.push(
           context,
           MaterialPageRoute(builder: (context) => const SeatReservationPage()),
+        );
+        break;
+      case 6:
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => const AddCancelTripPage()),
         );
         break;
     }

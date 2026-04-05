@@ -21,13 +21,21 @@ class _EditBusModalState extends State<EditBusModal> {
   late TextEditingController _busNameController;
   late TextEditingController _busNumberController;
   late TextEditingController _contactController;
-  late TextEditingController _seatsController;
 
   String? selectedTransportType;
   Map<String, dynamic>? selectedRoute;
   List<dynamic> routes = [];
   bool isLoading = true;
   bool isUpdating = false;
+
+  // Seat structure select + seat booking toggle
+  final List<Map<String, dynamic>> seatStructures = const [
+    {"id": 1, "label": "3×2 - 54 seats" },
+    {"id": 2, "label": "2×2 - 51 seats"},
+    {"id": 3, "label": "2x2 - 49 seats"},
+  ];
+  int? selectedSeatStructureId;
+  bool _seatBookingEnabled = false;
 
   final List<Map<String, String>> transportTypes = [
     {"value": "Normal", "label_en": "Normal", "label_si": "සාමාන්‍ය"},
@@ -44,8 +52,13 @@ class _EditBusModalState extends State<EditBusModal> {
     _busNameController = TextEditingController(text: widget.bus.transportName);
     _busNumberController = TextEditingController(text: widget.bus.vehicleNumber);
     _contactController = TextEditingController(text: widget.bus.mobile);
-    _seatsController = TextEditingController(text: widget.bus.seats > 0 ? widget.bus.seats.toString() : '');
     selectedTransportType = widget.bus.transportType;
+    // Initialize seat structure directly from existing value
+    selectedSeatStructureId = widget.bus.seatTypeId;
+    // Initialize seat booking switch if backend provided flag
+    if (widget.bus.hasBookingFacility == 1) {
+      _seatBookingEnabled = true;
+    }
     fetchRoutes();
   }
 
@@ -79,7 +92,6 @@ class _EditBusModalState extends State<EditBusModal> {
     _busNameController.dispose();
     _busNumberController.dispose();
     _contactController.dispose();
-    _seatsController.dispose();
     super.dispose();
   }
 
@@ -93,6 +105,10 @@ class _EditBusModalState extends State<EditBusModal> {
     try {
       final prefs = await SharedPreferences.getInstance();
       final url = Uri.parse('$importurl/update-bus/${widget.bus.id}');
+      Logger().i('Updating bus with ID: ${widget.bus.id}');
+      // Determine seat_count to send based on selected structure (fallback to existing seatTypeId)
+     
+      
       final response = await http.post(
         url,
         headers: {'Content-Type': 'application/json'},
@@ -103,7 +119,8 @@ class _EditBusModalState extends State<EditBusModal> {
           'transport_name': _busNameController.text,
           'vehicle_number': _busNumberController.text,
           'mobile': _contactController.text,
-          'seats': int.tryParse(_seatsController.text) ?? 0,
+          'seat_type_id': selectedSeatStructureId,
+          'has_booking_facility': _seatBookingEnabled ? 1 : 0,
           'time_keeper_id': prefs.get('userId'),
         }),
       );
@@ -514,43 +531,98 @@ class _EditBusModalState extends State<EditBusModal> {
                         Icons.event_seat,
                       ),
                       const SizedBox(height: 8),
-                      
-                      Padding(
-                        padding: const EdgeInsets.only(left: 8.0, bottom: 12),
-                        child: Text(
-                          isEnglish 
-                            ? 'Enter the total number of seats available for reservation'
-                            : 'වෙන් කිරීම සඳහා පවතින මුළු ආසන ගණන ඇතුළත් කරන්න',
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: Color(0xFF64748B),
-                            fontStyle: FontStyle.italic,
+                      // Seat structure selection
+                      Container(
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: const Color(0xFFE2E8F0),
+                            width: 1.5,
                           ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.03),
+                              blurRadius: 8,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        child: DropdownButtonFormField<int>(
+                          value: selectedSeatStructureId,
+                          decoration: InputDecoration(
+                            hintText: isEnglish
+                                ? 'Select seat structure'
+                                : 'ආසන සැලැස්ම තෝරන්න',
+                            border: InputBorder.none,
+                          ),
+                          items: seatStructures.map((s) {
+                            return DropdownMenuItem<int>(
+                              value: s['id'] as int,
+                              child: Text(
+                                s['label'] as String,
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            );
+                          }).toList(),
+                          onChanged: (val) {
+                            setState(() {
+                              selectedSeatStructureId = val;
+                            });
+                          },
                         ),
                       ),
-                      const SizedBox(height: 4),
-
-                      // Number of Seats
-                      _buildEnhancedTextField(
-                        controller: _seatsController,
-                        label: isEnglish ? 'Number of Seats' : 'ආසන ගණන',
-                        hint: isEnglish ? 'Enter number of seats' : 'ආසන ගණන ඇතුළත් කරන්න',
-                        icon: Icons.event_seat,
-                        keyboardType: TextInputType.number,
-                        inputFormatters: [
-                          FilteringTextInputFormatter.digitsOnly,
-                        ],
-                        validator: (value) {
-                          if (value == null || value.isEmpty) {
-                            return null; // Optional field
-                          }
-                          if (int.tryParse(value) == null || int.parse(value) <= 0) {
-                            return isEnglish
-                                ? 'Enter a valid number of seats'
-                                : 'වලංගු ආසන ගණනක් ඇතුළත් කරන්න';
-                          }
-                          return null;
-                        },
+                      const SizedBox(height: 12),
+                      const SizedBox(height: 12),
+                      // Seat booking enable switch
+                      Container(
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: const Color(0xFFE2E8F0), width: 1.5),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.03),
+                              blurRadius: 8,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        child: SwitchListTile(
+                          value: _seatBookingEnabled,
+                          onChanged: (v) => setState(() => _seatBookingEnabled = v),
+                          activeColor: const Color(0xFF1A365D),
+                          title: Text(
+                            isEnglish ? 'Enable seat booking' : 'ආසන වෙන් කිරීම සක්‍රීය කරන්න',
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFF1A365D),
+                            ),
+                          ),
+                          subtitle: Text(
+                            isEnglish
+                                ? 'Allow reservations per seat for this bus'
+                                : 'මෙම බස් සඳහා ආසන වෙන් කිරීම් සක්‍රීය කරන්න',
+                            style: const TextStyle(
+                              fontSize: 13,
+                              color: Color(0xFF64748B),
+                            ),
+                          ),
+                          secondary: Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF1A365D).withOpacity(0.1),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: const Icon(Icons.event_seat, color: Color(0xFF1A365D)),
+                          ),
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                        ),
                       ),
                       const SizedBox(height: 32),
 

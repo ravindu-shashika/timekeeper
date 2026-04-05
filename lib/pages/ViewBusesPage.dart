@@ -18,12 +18,41 @@ class ViewBusesPage extends StatefulWidget {
 
 class _ViewBusesPageState extends State<ViewBusesPage> {
   List<Bus> buses = [];
+  List<Bus> filteredBuses = [];
   bool isLoading = true;
+  final TextEditingController _searchController = TextEditingController();
+  String _searchQuery = '';
 
   @override
   void initState() {
     super.initState();
     _loadBuses();
+    _searchController.addListener(_onSearchChanged);
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _onSearchChanged() {
+    setState(() {
+      _searchQuery = _searchController.text.toLowerCase();
+      _filterBuses();
+    });
+  }
+
+  void _filterBuses() {
+    if (_searchQuery.isEmpty) {
+      filteredBuses = List.from(buses);
+    } else {
+      filteredBuses = buses.where((bus) {
+        return bus.transportName.toLowerCase().contains(_searchQuery) ||
+               bus.vehicleNumber.toLowerCase().contains(_searchQuery) ||
+               bus.routeNum.toLowerCase().contains(_searchQuery);
+      }).toList();
+    }
   }
 
   Future<void> _loadBuses() async {
@@ -42,6 +71,7 @@ class _ViewBusesPageState extends State<ViewBusesPage> {
         final List<dynamic> data = responseData['buses'] ?? [];
         setState(() {
           buses = data.map((busesJson) => Bus.fromJson(busesJson)).toList();
+          _filterBuses();
           isLoading = false;
         });
       } else {
@@ -70,12 +100,12 @@ class _ViewBusesPageState extends State<ViewBusesPage> {
           icon: Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: const Color(0xFF1A365D).withOpacity(0.1),
-              borderRadius: BorderRadius.circular(10),
+              color: const Color(0xFF1E293B).withOpacity(0.08),
+              borderRadius: BorderRadius.circular(12),
             ),
             child: const Icon(
-              Icons.arrow_back_ios,
-              color: Color(0xFF1A365D),
+              Icons.arrow_back_ios_new_rounded,
+              color: Color(0xFF1E293B),
               size: 18,
             ),
           ),
@@ -86,18 +116,20 @@ class _ViewBusesPageState extends State<ViewBusesPage> {
             Text(
               isEnglish ? 'Bus Management' : 'බස්රථ කළමනාකරණය',
               style: const TextStyle(
-                color: Color(0xFF1A365D),
-                fontSize: 20,
-                fontWeight: FontWeight.w700,
-                letterSpacing: -0.5,
+                color: Color(0xFF0F172A),
+                fontSize: 19,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.6,
               ),
             ),
+            const SizedBox(height: 2),
             Text(
-              isEnglish ? 'View and manage your buses' : 'ඔබේ බස් රථ බලන්න සහ කළමනාකරණය කරන්න',
+              isEnglish ? 'Manage your fleet' : 'ඔබේ බස් රථ කළමනාකරණය කරන්න',
               style: const TextStyle(
                 color: Color(0xFF64748B),
                 fontSize: 12,
-                fontWeight: FontWeight.w400,
+                fontWeight: FontWeight.w500,
+                letterSpacing: 0.1,
               ),
             ),
           ],
@@ -106,102 +138,85 @@ class _ViewBusesPageState extends State<ViewBusesPage> {
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1.0),
           child: Container(
-            color: Colors.grey.withOpacity(0.1),
+            color: const Color(0xFFE2E8F0),
             height: 1.0,
           ),
         ),
       ),
       body: Column(
         children: [
+          // Search Bar
+          Container(
+            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(14),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFF1E293B).withOpacity(0.04),
+                  blurRadius: 6,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: TextField(
+              controller: _searchController,
+              style: const TextStyle(
+                fontSize: 14,
+                color: Color(0xFF0F172A),
+                fontWeight: FontWeight.w500,
+              ),
+              decoration: InputDecoration(
+                hintText: isEnglish ? 'Search buses...' : 'බස් සොයන්න...',
+                hintStyle: const TextStyle(
+                  color: Color(0xFF94A3B8),
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                ),
+                prefixIcon: const Icon(
+                  Icons.search_rounded,
+                  color: Color(0xFF64748B),
+                  size: 20,
+                ),
+                suffixIcon: _searchQuery.isNotEmpty
+                    ? IconButton(
+                        icon: const Icon(
+                          Icons.clear_rounded,
+                          color: Color(0xFF64748B),
+                          size: 18,
+                        ),
+                        onPressed: () {
+                          _searchController.clear();
+                        },
+                      )
+                    : null,
+                border: InputBorder.none,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 14,
+                ),
+              ),
+            ),
+          ),
+          // List Content
           Expanded(
             child: isLoading
                 ? _buildLoadingState(isEnglish)
-                : buses.isEmpty
-                    ? _buildEmptyState(isEnglish)
-                    : Container(
-                        margin: const EdgeInsets.all(5),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(16),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withOpacity(0.05),
-                              blurRadius: 20,
-                              offset: const Offset(0, 8),
-                            ),
-                          ],
-                          border: Border.all(
-                            color: const Color(0xFF1A365D).withOpacity(0.1),
-                          ),
-                        ),
-                        child: Column(
-                          children: [
-                            // Table Header
-                            Container(
-                              padding: const EdgeInsets.all(16),
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                  colors: [
-                                    const Color(0xFF1A365D).withOpacity(0.05),
-                                    const Color(0xFF2D5A87).withOpacity(0.05),
-                                  ],
-                                ),
-                                borderRadius: const BorderRadius.only(
-                                  topLeft: Radius.circular(16),
-                                  topRight: Radius.circular(16),
-                                ),
-                                border: Border(
-                                  bottom: BorderSide(
-                                    color: const Color(0xFF1A365D).withOpacity(0.1),
-                                    width: 1,
-                                  ),
-                                ),
-                              ),
-                              child: Row(
-                                children: [
-                                  _buildTableHeaderCell(
-                                    isEnglish ? 'Bus Details' : 'බස් විස්තර',
-                                    flex: 3,
-                                    icon: Icons.directions_bus,
-                                  ),
-                                  _buildTableHeaderCell(
-                                    isEnglish ? 'Route' : 'මාර්ගය',
-                                    flex: 2,
-                                    icon: Icons.route,
-                                  ),
-
-                                  _buildTableHeaderCell(
-                                    isEnglish ? 'Actions' : 'ක්‍රියා',
-                                    flex: 2,
-                                    icon: Icons.settings,
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                            // Table Body
-                            Expanded(
-                              child: RefreshIndicator(
-                                onRefresh: _loadBuses,
-                                color: const Color(0xFF1A365D),
-                                child: ListView.separated(
-                                  padding: const EdgeInsets.all(0),
-                                  itemCount: buses.length,
-                                  separatorBuilder: (_, __) => Container(
-                                    height: 1,
-                                    margin: const EdgeInsets.symmetric(horizontal: 20),
-                                    color: const Color(0xFF1A365D).withOpacity(0.05),
-                                  ),
-                                  itemBuilder: (context, index) {
-                                    final bus = buses[index];
-                                    return _buildTableRow(bus, isEnglish, context, index);
-                                  },
-                                ),
-                              ),
-                            ),
-                          ],
+                : filteredBuses.isEmpty
+                    ? _searchQuery.isNotEmpty
+                        ? _buildNoSearchResultsState(isEnglish)
+                        : _buildEmptyState(isEnglish)
+                    : RefreshIndicator(
+                        onRefresh: _loadBuses,
+                        color: const Color(0xFF1E293B),
+                        strokeWidth: 2.5,
+                        child: ListView.builder(
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                          itemCount: filteredBuses.length,
+                          itemBuilder: (context, index) {
+                            final bus = filteredBuses[index];
+                            return _buildBusCard(bus, isEnglish, context);
+                          },
                         ),
                       ),
           ),
@@ -211,46 +226,28 @@ class _ViewBusesPageState extends State<ViewBusesPage> {
     );
   }
 
-  Widget _buildTableHeaderCell(String title, {int flex = 1, IconData? icon}) {
-    return Expanded(
-      flex: flex,
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          if (icon != null) ...[
-            Icon(
-              icon,
-              size: 14,
-              color: const Color(0xFF1A365D),
-            ),
-            const SizedBox(width: 6),
-          ],
-          Flexible(
-            child: Text(
-              title,
-              style: const TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: Color(0xFF1A365D),
-                letterSpacing: 0.3,
-              ),
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
+  Widget _buildBusCard(Bus bus, bool isEnglish, BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF1E293B).withOpacity(0.04),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+          BoxShadow(
+            color: const Color(0xFF1E293B).withOpacity(0.02),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
           ),
         ],
       ),
-    );
-  }
-
-  Widget _buildTableRow(Bus bus, bool isEnglish, BuildContext context, int index) {
-    return Container(
-      decoration: BoxDecoration(
-        color: index % 2 == 0 ? Colors.transparent : const Color(0xFF1A365D).withOpacity(0.01),
-      ),
       child: Material(
         color: Colors.transparent,
+        borderRadius: BorderRadius.circular(16),
         child: InkWell(
           onTap: () async {
             await showModalBottomSheet(
@@ -261,130 +258,209 @@ class _ViewBusesPageState extends State<ViewBusesPage> {
             );
             _loadBuses();
           },
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-            child: Row(
+          borderRadius: BorderRadius.circular(16),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Bus Details
-                Expanded(
-                  flex: 3,
-                  child: Row(
-                    children: [
-
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              bus.transportName ?? 'Unknown Bus',
-                              style: const TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                                color: Color(0xFF1A365D),
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              bus.vehicleNumber ?? 'No Number',
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: Color(0xFF64748B),
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
+                // Header Section
+                Row(
+                  children: [
+                    // Bus Icon
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            Color(0xFF1E293B),
+                            Color(0xFF334155),
                           ],
                         ),
-                      ),
-                    ],
-                  ),
-                ),
-
-                // Route
-                Expanded(
-                  flex: 2,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF10B981).withOpacity(0.1),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(
-                        color: const Color(0xFF10B981).withOpacity(0.3),
-                        width: 1,
-                      ),
-                    ),
-                    child: Text(
-                      bus.routeNum ?? 'N/A',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF10B981),
-                      ),
-                      textAlign: TextAlign.center,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ),
-
-
-                   // Actions
-                // Actions
-                Expanded(
-                  flex: 1,
-                  child: InkWell(
-                    onTap: () async {
-                      await showModalBottomSheet(
-                        context: context,
-                        isScrollControlled: true,
-                        backgroundColor: Colors.transparent,
-                        builder: (context) => EditBusModal(bus: bus),
-                      );
-                      _loadBuses();
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF1A365D).withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(12),
                       ),
                       child: const Icon(
-                        Icons.edit,
-                        color: Color(0xFF1A365D),
-                        size: 16,
+                        Icons.directions_bus_rounded,
+                        color: Colors.white,
+                        size: 22,
                       ),
                     ),
-                  ),
-                ),
-                Expanded(
-                  flex: 1,
-                  child: InkWell(
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => BusImagesPage(busId: bus.id), // 👈 pass busId
+                    const SizedBox(width: 12),
+                    // Bus Details
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            bus.transportName,
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF0F172A),
+                              letterSpacing: -0.3,
+                              height: 1.2,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 4),
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.confirmation_number_rounded,
+                                size: 12,
+                                color: const Color(0xFF64748B).withOpacity(0.7),
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                bus.vehicleNumber,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: Color(0xFF64748B),
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: 0.2,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    // Route Badge
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            Color(0xFF10B981),
+                            Color(0xFF059669),
+                          ],
                         ),
-                      );
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF1A365D).withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(10),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFF10B981).withOpacity(0.25),
+                            blurRadius: 8,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
                       ),
-                      child: const Icon(
-                        Icons.image,
-                        color: Color(0xFF1A365D),
-                        size: 16,
+                      child: Text(
+                        bus.routeNum,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white,
+                          letterSpacing: 0.3,
+                        ),
                       ),
                     ),
-                  ),
+                  ],
                 ),
-
+                const SizedBox(height: 14),
+                // Clean Divider
+                Container(
+                  height: 1,
+                  color: const Color(0xFFE2E8F0),
+                ),
+                const SizedBox(height: 12),
+                // Action Buttons
+                Row(
+                  children: [
+                    Expanded(
+                      child: _buildActionButton(
+                        context,
+                        icon: Icons.edit_note_rounded,
+                        label: isEnglish ? 'Edit' : 'සංස්කරණය',
+                        color: const Color(0xFF3B82F6),
+                        onTap: () async {
+                          await showModalBottomSheet(
+                            context: context,
+                            isScrollControlled: true,
+                            backgroundColor: Colors.transparent,
+                            builder: (context) => EditBusModal(bus: bus),
+                          );
+                          _loadBuses();
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _buildActionButton(
+                        context,
+                        icon: Icons.photo_library_rounded,
+                        label: isEnglish ? 'Gallery' : 'පින්තූර',
+                        color: const Color(0xFF8B5CF6),
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => BusImagesPage(busId: bus.id),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                ),
               ],
             ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildActionButton(
+    BuildContext context, {
+    required IconData icon,
+    required String label,
+    required Color color,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 14),
+          decoration: BoxDecoration(
+            color: color.withOpacity(0.06),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: color.withOpacity(0.15),
+              width: 1.2,
+            ),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                icon,
+                color: color,
+                size: 18,
+              ),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    color: color,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 12,
+                    letterSpacing: 0.1,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -394,15 +470,16 @@ class _ViewBusesPageState extends State<ViewBusesPage> {
   Widget _buildLoadingState(bool isEnglish) {
     return Center(
       child: Container(
-        padding: const EdgeInsets.all(32),
+        margin: const EdgeInsets.all(32),
+        padding: const EdgeInsets.all(48),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(24),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.05),
+              color: const Color(0xFF1E293B).withOpacity(0.04),
               blurRadius: 20,
-              offset: const Offset(0, 8),
+              offset: const Offset(0, 4),
             ),
           ],
         ),
@@ -410,29 +487,55 @@ class _ViewBusesPageState extends State<ViewBusesPage> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              padding: const EdgeInsets.all(16),
+              width: 72,
+              height: 72,
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
-                  colors: [Color(0xFF1A365D), Color(0xFF2D5A87)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Color(0xFF1E293B),
+                    Color(0xFF334155),
+                  ],
                 ),
-                borderRadius: BorderRadius.circular(20),
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFF1E293B).withOpacity(0.2),
+                    blurRadius: 16,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
               ),
-              child: const SizedBox(
-                width: 32,
-                height: 32,
-                child: CircularProgressIndicator(
-                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                  strokeWidth: 3,
+              child: const Center(
+                child: SizedBox(
+                  width: 36,
+                  height: 36,
+                  child: CircularProgressIndicator(
+                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                    strokeWidth: 3.5,
+                  ),
                 ),
               ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 28),
             Text(
-              isEnglish ? 'Loading bus data...' : 'බස් දත්ත පූරණය වෙමින්...',
+              isEnglish ? 'Loading Buses' : 'බස් පූරණය වෙමින්',
               style: const TextStyle(
-                fontSize: 16,
-                color: Color(0xFF4A5568),
+                fontSize: 19,
+                color: Color(0xFF0F172A),
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.4,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              isEnglish ? 'Please wait...' : 'කරුණාකර රැඳී සිටින්න...',
+              style: const TextStyle(
+                fontSize: 14,
+                color: Color(0xFF64748B),
                 fontWeight: FontWeight.w500,
+                letterSpacing: 0.1,
               ),
             ),
           ],
@@ -444,16 +547,16 @@ class _ViewBusesPageState extends State<ViewBusesPage> {
   Widget _buildEmptyState(bool isEnglish) {
     return Center(
       child: Container(
-        margin: const EdgeInsets.all(24),
-        padding: const EdgeInsets.all(32),
+        margin: const EdgeInsets.all(32),
+        padding: const EdgeInsets.all(48),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(24),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.05),
+              color: const Color(0xFF1E293B).withOpacity(0.04),
               blurRadius: 20,
-              offset: const Offset(0, 8),
+              offset: const Offset(0, 4),
             ),
           ],
         ),
@@ -461,49 +564,209 @@ class _ViewBusesPageState extends State<ViewBusesPage> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              padding: const EdgeInsets.all(20),
+              width: 88,
+              height: 88,
               decoration: BoxDecoration(
-                color: const Color(0xFF64748B).withOpacity(0.1),
-                borderRadius: BorderRadius.circular(20),
+                color: const Color(0xFF94A3B8).withOpacity(0.12),
+                shape: BoxShape.circle,
               ),
               child: const Icon(
-                Icons.table_chart_outlined,
-                size: 48,
+                Icons.directions_bus_filled_rounded,
+                size: 44,
                 color: Color(0xFF64748B),
               ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 28),
             Text(
-              isEnglish ? 'No Bus Data' : 'බස් දත්ත නැත',
+              isEnglish ? 'No Buses Yet' : 'තවම බස් නැත',
               style: const TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.w700,
-                color: Color(0xFF1A365D),
+                fontSize: 21,
+                fontWeight: FontWeight.w800,
+                color: Color(0xFF0F172A),
+                letterSpacing: -0.5,
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             Text(
               isEnglish
-                ? 'No buses have been registered yet.\nAdd your first bus to see the table!'
-                : 'තවම බස් රථයක් ලියාපදිංචි කර නැත.\nตารางเห็นするために පළමු බස් එකතු කරන්න!',
+                  ? 'You haven\'t registered any buses yet.\nStart by adding your first bus!'
+                  : 'ඔබ තවම බස් රථයක් ලියාපදිංචි කර නැත.\nඔබේ පළමු බස් එකතු කිරීමෙන් ආරම්භ කරන්න!',
               textAlign: TextAlign.center,
               style: const TextStyle(
                 fontSize: 14,
                 color: Color(0xFF64748B),
-                height: 1.5,
+                height: 1.6,
+                fontWeight: FontWeight.w500,
+                letterSpacing: 0.1,
               ),
             ),
-            const SizedBox(height: 24),
-            ElevatedButton.icon(
-              onPressed: () => Navigator.of(context).pop(),
-              icon: const Icon(Icons.add, size: 20),
-              label: Text(isEnglish ? 'Add First Bus' : 'පළමු බස් එකතු කරන්න'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF1A365D),
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+            const SizedBox(height: 32),
+            Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: () => Navigator.of(context).pop(),
+                borderRadius: BorderRadius.circular(14),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        Color(0xFF1E293B),
+                        Color(0xFF334155),
+                      ],
+                    ),
+                    borderRadius: BorderRadius.circular(14),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFF1E293B).withOpacity(0.25),
+                        blurRadius: 16,
+                        offset: const Offset(0, 6),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.add_circle_rounded,
+                        color: Colors.white,
+                        size: 20,
+                      ),
+                      const SizedBox(width: 10),
+                      Text(
+                        isEnglish ? 'Add First Bus' : 'පළමු බස් එකතු කරන්න',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 15,
+                          letterSpacing: 0.2,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildNoSearchResultsState(bool isEnglish) {
+    return Center(
+      child: Container(
+        margin: const EdgeInsets.all(32),
+        padding: const EdgeInsets.all(48),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(24),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF1E293B).withOpacity(0.04),
+              blurRadius: 20,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 88,
+              height: 88,
+              decoration: BoxDecoration(
+                color: const Color(0xFF94A3B8).withOpacity(0.12),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.search_off_rounded,
+                size: 44,
+                color: Color(0xFF64748B),
+              ),
+            ),
+            const SizedBox(height: 28),
+            Text(
+              isEnglish ? 'No Results Found' : 'ප්‍රතිඵල හමු නොවීය',
+              style: const TextStyle(
+                fontSize: 21,
+                fontWeight: FontWeight.w800,
+                color: Color(0xFF0F172A),
+                letterSpacing: -0.5,
+              ),
+            ),
+            const SizedBox(height: 10),
+            RichText(
+              textAlign: TextAlign.center,
+              text: TextSpan(
+                style: const TextStyle(
+                  fontSize: 14,
+                  color: Color(0xFF64748B),
+                  height: 1.6,
+                  fontWeight: FontWeight.w500,
+                  letterSpacing: 0.1,
+                ),
+                children: [
+                  TextSpan(
+                    text: isEnglish
+                        ? 'No buses found for "'
+                        : 'කිසිදු බස් රථයක් සොයා ගත නොහැකි විය "',
+                  ),
+                  TextSpan(
+                    text: _searchQuery,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF1E293B),
+                    ),
+                  ),
+                  TextSpan(
+                    text: isEnglish
+                        ? '"\nTry searching with different keywords.'
+                        : '"\nවෙනත් මූල පද භාවිතා කර සොයන්න.',
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 32),
+            Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: () {
+                  _searchController.clear();
+                },
+                borderRadius: BorderRadius.circular(14),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF1E293B).withOpacity(0.08),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: const Color(0xFF1E293B).withOpacity(0.15),
+                      width: 1.5,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.clear_all_rounded,
+                        color: Color(0xFF1E293B),
+                        size: 20,
+                      ),
+                      const SizedBox(width: 10),
+                      Text(
+                        isEnglish ? 'Clear Search' : 'සෙවීම හිස් කරන්න',
+                        style: const TextStyle(
+                          color: Color(0xFF1E293B),
+                          fontWeight: FontWeight.w700,
+                          fontSize: 15,
+                          letterSpacing: 0.2,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
