@@ -11,6 +11,10 @@ import 'package:TimeKeeperLK/pages/ViewBusTimesPage.dart';
 import 'package:TimeKeeperLK/pages/ProfilePage.dart';
 import 'package:TimeKeeperLK/pages/SeatReservationPage.dart';
 import 'package:TimeKeeperLK/pages/AddCancelTripPage.dart';
+import 'package:TimeKeeperLK/pages/Dashboard.dart';
+import 'package:TimeKeeperLK/pages/ManageRoutesPage.dart';
+import 'package:TimeKeeperLK/pages/ManageStopsPage.dart';
+import 'package:TimeKeeperLK/pages/ManageBannersPage.dart';
 
 class AppSidebar extends StatelessWidget {
   const AppSidebar({super.key});
@@ -31,8 +35,8 @@ class AppSidebar extends StatelessWidget {
             ),
           ),
           content: Text(
-            isEnglish 
-                ? 'Are you sure you want to logout?' 
+            isEnglish
+                ? 'Are you sure you want to logout?'
                 : 'ඔබට ඉවත් වීමට අවශ්‍ය බව විශ්වාසද?',
             style: const TextStyle(
               color: Color(0xFF475569),
@@ -154,8 +158,14 @@ class AppSidebar extends StatelessWidget {
                 ],
               ),
             ),
-            
+
             // Menu Items
+            // _buildMenuItem(
+            //   context,
+            //   Icons.admin_panel_settings,
+            //   isEnglish ? "Admin Panel" : "පරිපාලන පැනලය",
+            //   () => _navigateToPage(context, const ServicesPage()),
+            // ),
             _buildMenuItem(
               context,
               Icons.directions_bus,
@@ -198,9 +208,47 @@ class AppSidebar extends StatelessWidget {
               isEnglish ? "Profile" : "ගිණුම් තොරතුරු",
               () => _navigateToPage(context, const ProfilePage()),
             ),
-            
+            _buildMenuItem(
+              context,
+              Icons.route,
+              isEnglish ? "Manage Routes" : "මාර්ග කළමනාකරණය",
+              () => _navigateToPage(context, const ManageRoutesPage()),
+            ),
+            _buildMenuItem(
+              context,
+              Icons.place,
+              isEnglish ? "Manage Stops" : "නැවතුම් කළමනාකරණය",
+              () => _navigateToPage(context, const ManageStopsPage()),
+            ),
+            _buildMenuItem(
+              context,
+              Icons.ad_units,
+              isEnglish ? "Manage Banners" : "බැනර් කළමනාකරණය",
+              () => _navigateToPage(context, const ManageBannersPage()),
+            ),
+            _buildMenuItem(
+              context,
+              Icons.assignment,
+              isEnglish ? "Manage Assignments" : "බස් වෙන්කිරීම්",
+              () {
+                Navigator.pop(context);
+                ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text("Assignments coming soon!")));
+              },
+            ),
+            _buildMenuItem(
+              context,
+              Icons.update,
+              isEnglish ? "Bulk Update Times" : "කාලසටහන් යාවත්කාලීන",
+              () {
+                Navigator.pop(context);
+                ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text("Bulk update coming soon!")));
+              },
+            ),
+
             const Divider(color: Colors.white30, thickness: 1, height: 30),
-            
+
             // Language Toggle
             Consumer<LanguageNotifier>(
               builder: (context, languageNotifier, _) {
@@ -210,18 +258,22 @@ class AppSidebar extends StatelessWidget {
                   isEnglish ? "Language / භාෂාව" : "භාෂාව / Language",
                   () async {
                     Navigator.pop(context);
-                    Locale currentLocale = Provider.of<LanguageNotifier>(context, listen: false).locale;
+                    Locale currentLocale =
+                        Provider.of<LanguageNotifier>(context, listen: false)
+                            .locale;
                     Locale newLocale = (currentLocale.languageCode == 'en')
                         ? const Locale('si', '')
                         : const Locale('en', '');
                     final prefs = await SharedPreferences.getInstance();
-                    await prefs.setString('selectedLanguage', newLocale.languageCode);
-                    Provider.of<LanguageNotifier>(context, listen: false).changeLanguage(newLocale);
+                    await prefs.setString(
+                        'selectedLanguage', newLocale.languageCode);
+                    Provider.of<LanguageNotifier>(context, listen: false)
+                        .changeLanguage(newLocale);
                   },
                 );
               },
             ),
-            
+
             // Logout
             _buildMenuItem(
               context,

@@ -37,14 +37,7 @@ class _EditBusModalState extends State<EditBusModal> {
   int? selectedSeatStructureId;
   bool _seatBookingEnabled = false;
 
-  final List<Map<String, String>> transportTypes = [
-    {"value": "Normal", "label_en": "Normal", "label_si": "සාමාන්‍ය"},
-    {"value": "Semi Luxury", "label_en": "Semi Luxury", "label_si": "අර්ධ සුඛෝපභෝගී"},
-    {"value": "Luxury", "label_en": "Luxury", "label_si": "සුඛෝපභෝගී"},
-    {"value": "SLTB Normal", "label_en": "SLTB", "label_si": "ලං.ග.ම."},
-    {"value": "SLTB SEMI LUXURY", "label_en": "SLTB SEMI LUXURY", "label_si": "ලං.ග.ම. අර්ධ සුඛෝපභෝගී"},
-    {"value": "SLTB Luxury", "label_en": "SLTB Luxury", "label_si": "ලං.ග.ම. සුඛෝපභෝගී"},
-  ];
+  List<dynamic> transportTypes = [];
 
   @override
   void initState() {
@@ -53,19 +46,46 @@ class _EditBusModalState extends State<EditBusModal> {
     _busNumberController = TextEditingController(text: widget.bus.vehicleNumber);
     _contactController = TextEditingController(text: widget.bus.mobile);
     selectedTransportType = widget.bus.transportType;
-    // Initialize seat structure directly from existing value
     selectedSeatStructureId = widget.bus.seatTypeId;
-    // Initialize seat booking switch if backend provided flag
     if (widget.bus.hasBookingFacility == 1) {
       _seatBookingEnabled = true;
     }
-    fetchRoutes();
+    fetchData();
+  }
+
+  Future<void> fetchData() async {
+    setState(() => isLoading = true);
+    try {
+      await Future.wait([
+        fetchRoutes(),
+        fetchBusTypes(),
+      ]);
+    } catch (e) {
+      Logger().e('Error fetching data: $e');
+    } finally {
+      if (mounted) {
+        setState(() => isLoading = false);
+      }
+    }
+  }
+
+  Future<void> fetchBusTypes() async {
+    try {
+      final response = await http.get(Uri.parse('$importurl/get-bus-types'));
+      if (response.statusCode == 200) {
+        setState(() {
+          transportTypes = json.decode(response.body);
+        });
+      }
+    } catch (e) {
+      Logger().e('Error fetching bus types: $e');
+    }
   }
 
   Future<void> fetchRoutes() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final userId = prefs.get('userId');
+      final userId = prefs.get('userId') ?? prefs.get('id');
       final response = await http.get(
         Uri.parse('$importurl/get-routs-timekeeper/$userId'),
       );
@@ -77,13 +97,10 @@ class _EditBusModalState extends State<EditBusModal> {
             (route) => route['id'] == widget.bus.routeId,
             orElse: () => null,
           );
-          isLoading = false;
         });
       }
     } catch (e) {
-      setState(() {
-        isLoading = false;
-      });
+      Logger().e('Error fetching routes: $e');
     }
   }
 
@@ -117,11 +134,11 @@ class _EditBusModalState extends State<EditBusModal> {
           'route_id': selectedRoute?['id'] ?? widget.bus.routeId,
           'transport_type': selectedTransportType,
           'transport_name': _busNameController.text,
-          'vehicle_number': _busNumberController.text,
+          'bus_number': _busNumberController.text,
           'mobile': _contactController.text,
           'seat_type_id': selectedSeatStructureId,
           'has_booking_facility': _seatBookingEnabled ? 1 : 0,
-          'time_keeper_id': prefs.get('userId'),
+          'time_keeper_id': prefs.get('userId') ?? prefs.get('id'),
         }),
       );
 
@@ -429,7 +446,7 @@ class _EditBusModalState extends State<EditBusModal> {
                         icon: Icons.category,
                         items: transportTypes.map((type) {
                           return DropdownMenuItem(
-                            value: type['value'],
+                            value: type['value'] as String,
                             child: Text(
                               isEnglish ? type['label_en']! : type['label_si']!,
                               style: const TextStyle(

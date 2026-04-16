@@ -61,7 +61,7 @@ class _ViewBusesPageState extends State<ViewBusesPage> {
     });
     try {
       final prefs = await SharedPreferences.getInstance();
-      final userId = prefs.get('userId');
+      final userId = prefs.get('userId') ?? prefs.get('id');
       final response = await http.get(
         Uri.parse('$importurl/get-buses-timekeeper/$userId'),
       );
@@ -80,9 +80,38 @@ class _ViewBusesPageState extends State<ViewBusesPage> {
         });
       }
     } catch (error) {
+      Logger().e("Error loading buses: $error");
       setState(() {
         isLoading = false;
       });
+    }
+  }
+
+  Future<void> _deleteBus(int busId, bool isEnglish) async {
+    bool confirm = await showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(isEnglish ? 'Confirm Delete' : 'මකාදැමීම තහවුරු කරන්න'),
+        content: Text(isEnglish ? 'Are you sure you want to delete this bus?' : 'ඔබට මෙම බස් රථය මකා දැමීමට අවශ්‍ය බව සහතිකද?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(isEnglish ? 'Cancel' : 'අවලංගු කරන්න')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(isEnglish ? 'Delete' : 'මකන්න', style: const TextStyle(color: Colors.red)),
+          ),
+        ],
+      ),
+    ) ?? false;
+
+    if (confirm) {
+      try {
+        final response = await http.post(Uri.parse('$importurl/delete-bus/$busId'));
+        if (response.statusCode == 200) {
+          _loadBuses();
+        }
+      } catch (e) {
+        Logger().e("Error deleting bus: $e");
+      }
     }
   }
 
@@ -404,6 +433,16 @@ class _ViewBusesPageState extends State<ViewBusesPage> {
                             ),
                           );
                         },
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _buildActionButton(
+                        context,
+                        icon: Icons.delete_forever_rounded,
+                        label: isEnglish ? 'Delete' : 'මකන්න',
+                        color: const Color(0xFFEF4444),
+                        onTap: () => _deleteBus(bus.id, isEnglish),
                       ),
                     ),
                   ],

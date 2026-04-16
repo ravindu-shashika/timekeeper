@@ -37,17 +37,17 @@ class Bus {
 
     return Bus(
       id: json['id'] ?? 0,
-      transportType: json['transport_type'] ?? '',
+      transportType: json['bus_type'] ?? '',
       routeId: json['route_id'] ?? 0,
       routeNum: json['route_num'] ?? '',
-      transportSinhala: json['transport_type_si'] ?? '',
-      transportName: json['transport_name'] ?? '',
-      transportNameSinhala: json['transport_name_si'] ?? '',
-      vehicleNumber: json['vehicle_number'] ?? '',
+      transportSinhala: json['bus_type_si'] ?? '',
+      transportName: json['name'] ?? '',
+      transportNameSinhala: json['name_si'] ?? '',
+      vehicleNumber: json['bus_number'] ?? '',
       mobile: json['mobile'] ?? '',
-      status: json['status'] ?? 0,
-      seatTypeId: json['seat_type_id'],
-      hasBookingFacility: json['has_booking_facility'],
+      status: (json['is_active'] == true || json['is_active'] == 1) ? 1 : 0,
+      seatTypeId: json['seat_type_id'] ?? 0,
+      hasBookingFacility: (json['has_booking_facility'] == true || json['has_booking_facility'] == 1) ? 1 : 0,
       times: times,
     );
   }
@@ -79,17 +79,17 @@ class Bus {
         : [];
     return Bus(
       id: map['id'],
-      routeId: map['route_id'] ?? '',
+      routeId: map['route_id'] ?? 0,
       routeNum: map['route_num'] ?? '',
-      transportType: map['transport_type'] ?? '',
-      vehicleNumber: map['vehicle_number'] ?? '',
-      transportSinhala: map['transport_type_si'] ?? '',
-      transportName: map['transport_name'] ?? '',
-      transportNameSinhala: map['transport_name_si'] ?? '',
+      transportType: map['bus_type'] ?? '',
+      vehicleNumber: map['bus_number'] ?? '',
+      transportSinhala: map['bus_type_si'] ?? '',
+      transportName: map['name'] ?? '',
+      transportNameSinhala: map['name_si'] ?? '',
       mobile: map['mobile'] ?? '',
-      status: map['status'] ?? '',
-      seatTypeId: map['seat_type_id'],
-      hasBookingFacility: map['has_booking_facility'],
+      status: map['is_active'] ?? 0,
+      seatTypeId: map['seat_type_id'] ?? 0,
+      hasBookingFacility: map['has_booking_facility'] ?? 0,
       times: busTimesList,
     );
   }

@@ -12,6 +12,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:awesome_dialog/awesome_dialog.dart';
 import 'SeatReservationPage.dart';
 import 'ViewBusTimesPage.dart';
+import 'ManageRoutesPage.dart';
+import 'ManageStopsPage.dart';
+import 'ManageBannersPage.dart';
 
 class ServicesPage extends StatefulWidget {
   const ServicesPage({super.key});
@@ -42,7 +45,7 @@ class _ServicesPageState extends State<ServicesPage> with TickerProviderStateMix
 
     // Initialize card animations for staggered effect
     _cardAnimationControllers = List.generate(
-      6,
+      12,
           (index) => AnimationController(
         duration: Duration(milliseconds: 800 + (index * 100)),
         vsync: this,
@@ -84,6 +87,11 @@ class _ServicesPageState extends State<ServicesPage> with TickerProviderStateMix
       case 4: return "Profile";
       case 5: return "Seat Reservation";
       case 6: return "Cancel Turn";
+      case 7: return "Routes";
+      case 8: return "Stops";
+      case 9: return "Banners";
+      case 10: return "Assignments";
+      case 11: return "Update Timetable";
       default: return "Service";
     }
   }
@@ -97,6 +105,11 @@ class _ServicesPageState extends State<ServicesPage> with TickerProviderStateMix
       case 4: return "ගිණුම් තොරතුරු";
       case 5: return "ආසන වෙන්කිරීම";
       case 6: return "ටර්න් අවලංගු කරන්න";
+      case 7: return "මාර්ග කළමනාකරණය";
+      case 8: return "නැවතුම්පොළවල්";
+      case 9: return "ප්‍රචාරක බැනර්";
+      case 10: return "බස් වෙන්කිරීම්";
+      case 11: return "කාලසටහන් යාවත්කාලීන";
       default: return "සේවාව";
     }
   }
@@ -111,6 +124,11 @@ class _ServicesPageState extends State<ServicesPage> with TickerProviderStateMix
         case 4: return "Account settings";
         case 5: return "Reserve seats in advance";
         case 6: return "Mark/cancel bus turns";
+        case 7: return "Manage bus routes";
+        case 8: return "Manage bus stops";
+        case 9: return "Manage advertisement banners";
+        case 10: return "Assign buses to routes";
+        case 11: return "Bulk update bus timings";
         default: return "Service description";
       }
     } else {
@@ -122,6 +140,11 @@ class _ServicesPageState extends State<ServicesPage> with TickerProviderStateMix
         case 4: return "ගිණුම් සැකසීම්";
         case 5: return "කල්තියා ආසන වෙන්කරන්න";
         case 6: return "ටර්න් අවලංගු කිරීම/ලකුණු කිරීම";
+        case 7: return "ගමන් මාර්ග කළමනාකරණය";
+        case 8: return "බස් නැවතුම් කළමනාකරණය";
+        case 9: return "බැනර් දැන්වීම් කළමනාකරණය";
+        case 10: return "බස් රථ මාර්ගවලට අනුයුක්ත කරන්න";
+        case 11: return "වේලාවන් සමූහ වශයෙන් යාවත්කාලීන කරන්න";
         default: return "සේවා විස්තරය";
       }
     }
@@ -136,6 +159,11 @@ class _ServicesPageState extends State<ServicesPage> with TickerProviderStateMix
       case 4: return Icons.person;
       case 5: return Icons.event_seat;
       case 6: return Icons.cancel;
+      case 7: return Icons.route;
+      case 8: return Icons.place;
+      case 9: return Icons.ad_units;
+      case 10: return Icons.assignment;
+      case 11: return Icons.update;
       default: return Icons.miscellaneous_services;
     }
   }
@@ -322,7 +350,7 @@ class _ServicesPageState extends State<ServicesPage> with TickerProviderStateMix
               mainAxisSpacing: 16,
               childAspectRatio: MediaQuery.of(context).size.width > 360 ? 0.95 : 0.85,
             ),
-            itemCount: 7,
+            itemCount: 12,
             itemBuilder: (context, index) {
               return AnimatedBuilder(
                 animation: _cardAnimations[index % 6],
@@ -509,6 +537,30 @@ class _ServicesPageState extends State<ServicesPage> with TickerProviderStateMix
           MaterialPageRoute(builder: (context) => const AddCancelTripPage()),
         );
         break;
+      case 7: 
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => const ManageRoutesPage()),
+        );
+        break;
+      case 8:
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => const ManageStopsPage()),
+        );
+        break;
+      case 9:
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => const ManageBannersPage()),
+        );
+        break;
+      case 10: // Assignments
+      case 11: // Timetable
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Module coming soon!")),
+        );
+        break;
     }
   }
 
@@ -558,6 +610,41 @@ class _ServicesPageState extends State<ServicesPage> with TickerProviderStateMix
           'accentColor': const Color(0xFF3B82F6),
           'shadowColor': const Color(0xFF3B82F6),
           'borderColor': const Color(0xFF3B82F6),
+        };
+      case 7: // Routes
+        return {
+          'gradientColors': [const Color(0xFFF093FB), const Color(0xFFF5576C)],
+          'accentColor': const Color(0xFFF093FB),
+          'shadowColor': const Color(0xFFF093FB),
+          'borderColor': const Color(0xFFF093FB),
+        };
+      case 8: // Stops
+        return {
+          'gradientColors': [const Color(0xFFFA709A), const Color(0xFFFEE140)],
+          'accentColor': const Color(0xFFFA709A),
+          'shadowColor': const Color(0xFFFA709A),
+          'borderColor': const Color(0xFFFA709A),
+        };
+      case 9: // Banners
+        return {
+          'gradientColors': [const Color(0xFF4FACFE), const Color(0xFF00F2FE)],
+          'accentColor': const Color(0xFF4FACFE),
+          'shadowColor': const Color(0xFF4FACFE),
+          'borderColor': const Color(0xFF4FACFE),
+        };
+      case 10: // Assignments
+        return {
+          'gradientColors': [const Color(0xFF43E97B), const Color(0xFF38F9D7)],
+          'accentColor': const Color(0xFF43E97B),
+          'shadowColor': const Color(0xFF43E97B),
+          'borderColor': const Color(0xFF43E97B),
+        };
+      case 11: // Timetable
+        return {
+          'gradientColors': [const Color(0xFFCD9CF2), const Color(0xFFF6F3FF)],
+          'accentColor': const Color(0xFFCD9CF2),
+          'shadowColor': const Color(0xFFCD9CF2),
+          'borderColor': const Color(0xFFCD9CF2),
         };
       default:
         return {

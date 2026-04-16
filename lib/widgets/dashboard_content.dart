@@ -237,20 +237,18 @@ class _DashboardContentState extends State<DashboardContent> {
                         margin: const EdgeInsets.only(bottom: 8),
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF3182CE).withOpacity(0.1),
-                          borderRadius: BorderRadius.circular(8),
-                          border: const Border(
-                            left: BorderSide(
-                              width: 4,
-                              color: Color(0xFF3182CE),
-                            ),
+                          color: const Color(0xFF1A365D).withOpacity(0.05),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: const Color(0xFF1A365D).withOpacity(0.1),
+                            width: 1,
                           ),
                         ),
                         child: Row(
                           children: [
                             const Icon(
                               Icons.event_seat,
-                              color: Color(0xFF3182CE),
+                              color: Color(0xFF1A365D),
                               size: 20,
                             ),
                             const SizedBox(width: 8),
