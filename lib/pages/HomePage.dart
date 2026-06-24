@@ -7,6 +7,8 @@ import 'package:flutter/material.dart';
 import 'package:TimeKeeperLK/localization/app_localizations.dart';
 import 'package:TimeKeeperLK/widgets/app_sidebar.dart';
 import 'package:TimeKeeperLK/widgets/dashboard_content.dart';
+import 'package:TimeKeeperLK/constants.dart';
+import 'package:TimeKeeperLK/pages/AddBusPage.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -33,7 +35,7 @@ class _HomePageState extends State<HomePage> {
   Future<String?> _fetchLatestVersionFromServer() async {
     try {
       final response = await http.get(
-        Uri.parse('https://traveller.newgenideas.com/api/get-app-version'),
+        Uri.parse('$importurl/get-app-version'),
       );
       if (response.statusCode == 200) {
         return json.decode(response.body);
@@ -148,6 +150,23 @@ class _HomePageState extends State<HomePage> {
         ),
       ),
       body: const DashboardContent(),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => const AddBusPage()),
+          );
+        },
+        backgroundColor: const Color(0xFF1A365D),
+        icon: const Icon(Icons.add_road_rounded, color: Colors.white),
+        label: Text(
+          isEnglish ? 'New Bus' : 'නව බස් රථය',
+          style: const TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ),
     );
   }
 }

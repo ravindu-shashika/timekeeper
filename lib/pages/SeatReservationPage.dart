@@ -172,7 +172,7 @@ class _BusReservationCalendarPageState extends State<BusReservationCalendarPage>
   Future<void> _fetchBusDetails() async {
   // start fetching
     try {
-      final resp = await http.get(Uri.parse('https://traveller.newgenideas.com/api/get-busdet/${widget.bus.id}'));
+      final resp = await http.get(Uri.parse('$importurl/get-busdet/${widget.bus.id}'));
      Logger().d('bus id : ${widget.bus.id}');
       Logger().d('Bus details response: ${resp.body}');
       if (resp.statusCode == 200) {
@@ -459,7 +459,7 @@ class _BookingFormModalState extends State<BookingFormModal> {
   Future<void> _fetchBusDetails() async {
     setState(() => _isLoadingBusDetails = true);
     try {
-      final resp = await http.get(Uri.parse('https://traveller.newgenideas.com/api/get-busdet/${widget.bus.id}'));
+      final resp = await http.get(Uri.parse('$importurl/get-busdet/${widget.bus.id}'));
       if (resp.statusCode == 200) {
         Logger().d('Bus details response: ${resp.body}');
         final Map<String, dynamic> data = json.decode(resp.body);
